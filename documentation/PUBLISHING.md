@@ -1,10 +1,23 @@
 # Publishing
 
-Prerequisites: an already-built complete current-schema `tower_reference.sqlite`, an approved historic-source file, a historic-output digest specification, the current `manifest.json`, GitHub CLI authentication with release/write access, and a clean public-repository worktree.
+Prerequisites: the retained accepted current snapshot, the read-only H001 historic authority, the frozen Master schema SQL, the current `manifest.json`, GitHub CLI authentication with release/write access, and a clean public-repository worktree.
+
+Build the complete database first:
+
+```sh
+python3 tool/build_combined.py \
+  --current-json /TowerGrabber/flutter_app/assets/dove_reference.json \
+  --current-manifest /TowerGrabber/tools/dove/runtime/last_known_good/manifest.json \
+  --historic-db /TowerGrabber/tools/dove/historical_test/tower_historical_additive_test.sqlite \
+  --historic-authority authority/historic-H001.json \
+  --schema-sql /TowerGrabber/docs/data_architecture/schema_v1/tower_reference_v1.sql \
+  --output /approved/staging/tower_reference.sqlite \
+  --fingerprint-output /approved/staging/historic-output-digest.txt
+```
 
 The publisher validates the database and historic-output digest, enforces historic immutability against the published manifest, builds a deterministic ZIP, creates and uploads the GitHub Release, verifies the unauthenticated asset URL, and only then writes and pushes `manifest.json`.
 
-It never builds or mutates either authority. Staging occurs in a new temporary directory. If release creation or public verification fails, the existing manifest is untouched.
+Neither builder nor publisher mutates either authority. The weekly step changes only the current input and output database; it must keep using H001 and must obtain the same historic fingerprint. Publisher staging occurs in a new temporary directory. If release creation or public verification fails, the existing manifest is untouched.
 
 Example after explicit authority approval:
 

@@ -6,7 +6,7 @@ from contract import load, sha256, validate_database, validate_manifest, verify_
 
 def available():
  z="0"*64
- return {"formatVersion":2,"status":"available","combinedDatasetVersion":"D-H1","doveSnapshotDate":"2026-08-18","doveSnapshotVersion":"D","doveSourceSha256":z,"historicDatasetVersion":"H1","historicApprovedAtUtc":"2026-08-30T12:00:00Z","historicSourceSha256":z,"schemaVersion":1,"assetUrl":"https://github.com/HiamsSoftware/TowerGrabber-Dove-Data/releases/download/dove-2026-08-18-historic-H1/tower_reference-D-H1.zip","assetFileName":"tower_reference-D-H1.zip","assetSizeBytes":1,"assetSha256":z,"databaseSha256":z,"minimumAppVersion":"3.4.2","publishedAtUtc":"2026-08-30T12:00:00Z"}
+ return {"formatVersion":2,"status":"available","combinedDatasetVersion":"D-H001","doveSnapshotDate":"2026-08-18","doveSnapshotVersion":"D","doveSourceSha256":z,"historicDatasetVersion":"H001","historicDatasetStatus":"experimental","historicApprovedAtUtc":"2026-08-30T12:00:00Z","historicSourceSha256":z,"schemaVersion":1,"assetUrl":"https://github.com/HiamsSoftware/TowerGrabber-Dove-Data/releases/download/dove-2026-08-18-historic-H001/tower_reference-D-H001.zip","assetFileName":"tower_reference-D-H001.zip","assetSizeBytes":1,"assetSha256":z,"databaseSha256":z,"minimumAppVersion":"3.4.2","publishedAtUtc":"2026-08-30T12:00:00Z"}
 
 def database(path, omit=None, historic=True):
  db=sqlite3.connect(path)
@@ -17,19 +17,23 @@ def database(path, omit=None, historic=True):
  "ref_ring":"ring_pk integer, tower_pk integer", "ref_ring_version":"ring_pk integer, valid_from_seq integer, valid_to_seq integer, ring_type text, bell_count integer",
  "ref_bell":"bell_pk integer", "ref_bell_version":"bell_pk integer, valid_from_seq integer, valid_to_seq integer",
  "ref_ring_bell_membership":"ring_pk integer, bell_pk integer, valid_from_seq integer, valid_to_seq integer",
- "ref_ring_incarnation":"incarnation_pk integer, ring_pk integer, current_flag integer",
+ "ref_ring_incarnation":"incarnation_pk integer, ring_pk integer, historical_status text",
  "ref_ring_event":"event_pk integer, event_type text"}
  for t,cols in ddl.items():
   if t!=omit: db.execute(f"create table {t}({cols})")
  db.execute("pragma user_version=1"); db.execute("insert into ref_database_meta values(1,1,1,3)"); db.execute("insert into ref_snapshot values(1,'D')")
  db.execute("insert into ref_tower values(1)"); db.execute("insert into ref_tower_version values(1,1,null)"); db.execute("insert into ref_ring values(1,1)")
  db.executemany("insert into ref_ring_version values(1,1,null,'Full-circle ring',6)",[() for _ in range(1000)])
- if historic: db.execute("insert into ref_ring_incarnation values(1,1,0)")
+ if historic: db.execute("insert into ref_ring_incarnation values(1,1,'FORMER')")
  db.execute("insert into ref_ring_event values(1,'augmentation')"); db.commit(); db.close()
 
 class ContractTest(unittest.TestCase):
  def test_not_yet_published(self): validate_manifest(load(ROOT/"manifest.json"))
  def test_available(self): validate_manifest(available())
+ def test_historic_status_required(self):
+  m=available(); del m["historicDatasetStatus"]
+  with self.assertRaises(ValueError): validate_manifest(m)
+ def test_historic_status_experimental(self): validate_manifest(available())
  def test_missing_field(self):
   m=available(); del m["assetSha256"]
   with self.assertRaises(ValueError): validate_manifest(m)

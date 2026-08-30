@@ -1,0 +1,9 @@
+{
+  "historicDatasetVersion": "H001",
+  "historicDatasetStatus": "experimental",
+  "historicApprovedAtUtc": "2026-08-30T09:12:45Z",
+  "sourceDatabaseSha256": "d899d158ac4f9e4a7a0dea28906aca4fe6f67b962c322dcddecde61f70002ba7",
+  "contentSha256": "77e640666e2fa264170e3c2328e931b87d9211126abec77e0cbfe677237d17f5",
+  "recordCount": 587,
+  "fingerprintMethod": "SHA-256 of UTF-8 JSON arrays [table, material columns...] for every row in historical_tower, historical_ring_incarnation, historical_bell, historical_frame_evidence, historical_event; tables and rows sorted deterministically by all columns; compact JSON; newline after every row"
+}

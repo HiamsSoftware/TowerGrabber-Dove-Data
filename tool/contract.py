@@ -6,7 +6,7 @@ from pathlib import Path
 REPO = "HiamsSoftware/TowerGrabber-Dove-Data"
 PREFIX = f"https://github.com/{REPO}/releases/download/"
 SHA = set("0123456789abcdef")
-BASE_FIELDS = {"formatVersion","status","combinedDatasetVersion","doveSnapshotDate","doveSnapshotVersion","doveSourceSha256","historicDatasetVersion","historicApprovedAtUtc","historicSourceSha256","schemaVersion","assetUrl","assetFileName","assetSizeBytes","assetSha256","databaseSha256","minimumAppVersion","publishedAtUtc"}
+BASE_FIELDS = {"formatVersion","status","combinedDatasetVersion","doveSnapshotDate","doveSnapshotVersion","doveSourceSha256","historicDatasetVersion","historicDatasetStatus","historicApprovedAtUtc","historicSourceSha256","schemaVersion","assetUrl","assetFileName","assetSizeBytes","assetSha256","databaseSha256","minimumAppVersion","publishedAtUtc"}
 REQUIRED_TABLES = {"ref_database_meta","ref_snapshot","ref_tower","ref_tower_version","ref_ring","ref_ring_version","ref_bell","ref_bell_version","ref_ring_bell_membership","ref_ring_incarnation","ref_ring_event"}
 REQUIRED_COLUMNS = {
  "ref_database_meta":{"id","schema_version","current_snapshot_seq","source_adapter_version"},
@@ -41,6 +41,7 @@ def validate_manifest(m, previous=None):
  else:
   for k in ["combinedDatasetVersion","doveSnapshotDate","doveSnapshotVersion","historicDatasetVersion","historicApprovedAtUtc","assetFileName","publishedAtUtc"]:
    if not isinstance(m[k],str) or not m[k].strip(): raise ValueError(f"invalid {k}")
+  if m["historicDatasetStatus"] not in {"experimental"}: raise ValueError("invalid historicDatasetStatus")
   for k in ["doveSourceSha256","historicSourceSha256","assetSha256","databaseSha256"]:
    if not valid_sha(m[k]): raise ValueError(f"invalid {k}")
   if not isinstance(m["assetSizeBytes"],int) or m["assetSizeBytes"]<=0: raise ValueError("invalid assetSizeBytes")
@@ -70,7 +71,7 @@ def validate_database(path, historic_digest_file=None):
   if not current or current[0] is None: raise ValueError("missing current snapshot")
   q="""select count(*) from ref_ring_version rv join ref_ring r on r.ring_pk=rv.ring_pk join ref_tower_version tv on tv.tower_pk=r.tower_pk where rv.ring_type='Full-circle ring' and rv.bell_count>=3 and rv.valid_from_seq<=? and (rv.valid_to_seq is null or rv.valid_to_seq>?) and tv.valid_from_seq<=? and (tv.valid_to_seq is null or tv.valid_to_seq>?)"""
   if db.execute(q,(current[0],)*4).fetchone()[0]<1000: raise ValueError("current Dove record count is not meaningful")
-  hist=db.execute("select count(*) from ref_ring_incarnation where current_flag=0").fetchone()[0]
+  hist=db.execute("select count(*) from ref_ring_incarnation where historical_status='FORMER'").fetchone()[0]
   if hist<1: raise ValueError("historic record count is not meaningful")
   rows=[]
   for table in ("ref_ring_incarnation","ref_ring_event"):
