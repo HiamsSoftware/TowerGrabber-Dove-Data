@@ -1,0 +1,19 @@
+{
+  "formatVersion": 2,
+  "status": "not-yet-published",
+  "combinedDatasetVersion": null,
+  "doveSnapshotDate": null,
+  "doveSnapshotVersion": null,
+  "doveSourceSha256": null,
+  "historicDatasetVersion": null,
+  "historicApprovedAtUtc": null,
+  "historicSourceSha256": null,
+  "schemaVersion": 1,
+  "assetUrl": null,
+  "assetFileName": null,
+  "assetSizeBytes": null,
+  "assetSha256": null,
+  "databaseSha256": null,
+  "minimumAppVersion": "3.4.2",
+  "publishedAtUtc": null
+}
