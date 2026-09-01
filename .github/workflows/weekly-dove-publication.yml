@@ -1,0 +1,74 @@
+name: Weekly Dove publication
+
+on:
+  schedule:
+    - cron: '0 20 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-dove-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out publication repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out Tower Grabber acquisition authority
+        uses: actions/checkout@v4
+        with:
+          repository: HiamsSoftware/TowerGrabber
+          ref: migration/master-codebase
+          path: tower-grabber
+
+      - name: Acquire and validate Dove snapshot
+        run: python3 tower-grabber/tools/dove/build_weekly_release.py "$RUNNER_TEMP/acquisition"
+
+      - name: Build combined current and H001 database
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/current/tools/dove/runtime/last_known_good"
+          mkdir -p "$RUNNER_TEMP/current/flutter_app/tool" "$RUNNER_TEMP/current/flutter_app/assets"
+          unzip -q "$RUNNER_TEMP/acquisition"/Dove-Source-*.zip -d "$RUNNER_TEMP/current/tools/dove/runtime/last_known_good"
+          cp tower-grabber/flutter_app/tool/generate_dove_reference.py "$RUNNER_TEMP/current/flutter_app/tool/"
+          python3 "$RUNNER_TEMP/current/flutter_app/tool/generate_dove_reference.py"
+          python3 tool/build_combined.py \
+            --current-json "$RUNNER_TEMP/current/flutter_app/assets/dove_reference.json" \
+            --current-manifest "$RUNNER_TEMP/current/tools/dove/runtime/last_known_good/manifest.json" \
+            --historic-db tower-grabber/tools/dove/historical_test/tower_historical_additive_test.sqlite \
+            --historic-authority authority/historic-H001.json \
+            --schema-sql tower-grabber/docs/data_architecture/schema_v1/tower_reference_v1.sql \
+            --output "$RUNNER_TEMP/tower_reference.sqlite" \
+            --fingerprint-output "$RUNNER_TEMP/historic-output-digest.txt"
+
+      - name: Publish only after all validation passes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          snapshot="$(jq -r .snapshot_id "$RUNNER_TEMP/acquisition/manifest.json")"
+          date="$(jq -r .fetched_at_utc "$RUNNER_TEMP/acquisition/manifest.json" | cut -c1-10)"
+          approved="$(jq -r .historicApprovedAtUtc manifest.json)"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          python3 tool/publish_release.py \
+            --database "$RUNNER_TEMP/tower_reference.sqlite" \
+            --historic-source tower-grabber/tools/dove/historical_test/tower_historical_additive_test.sqlite \
+            --historic-digest-file "$RUNNER_TEMP/historic-output-digest.txt" \
+            --dove-snapshot-date "$date" \
+            --dove-version "$snapshot" \
+            --dove-source "$RUNNER_TEMP/current/tools/dove/runtime/last_known_good/manifest.json" \
+            --historic-version H001 \
+            --historic-approved-at "$approved" \
+            --combined-version "$snapshot-H001" \
+            --minimum-app-version 3.4.2 \
+            --execute
