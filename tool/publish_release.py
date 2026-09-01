@@ -27,5 +27,5 @@ def main():
    if response.status!=200: raise RuntimeError("release asset is not public")
   shutil.copyfile(staged,root/"manifest.json")
   run("python3",str(root/"tool/verify_manifest.py"),str(root/"manifest.json"))
-  run("git","-C",str(root),"add","README.md","manifest.json","authority","documentation","schema","tests","tool"); run("git","-C",str(root),"commit","-m","Publish initial Tower Grabber reference dataset"); run("git","-C",str(root),"push","origin","main")
+  run("git","-C",str(root),"add","README.md","manifest.json","authority","documentation","schema","tests","tool"); run("git","-C",str(root),"commit","-m","Fix Dove snapshot publication dates"); run("git","-C",str(root),"push","origin","main")
 if __name__=="__main__": main()
